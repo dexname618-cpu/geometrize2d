@@ -80,6 +80,31 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
                     }
                 }
             }
+        } else if (type == 4 || type == 16) {
+            auto cxRes = obj["data"][0].asDouble();
+            auto cyRes = obj["data"][1].asDouble();
+            auto rxRes = obj["data"][2].asDouble();
+            auto ryRes = obj["data"][3].asDouble();
+
+            if (cxRes && cyRes) {
+                posX += static_cast<float>(cxRes.unwrap() * options.drawScale);
+                posY -= static_cast<float>(cyRes.unwrap() * options.drawScale);
+            }
+
+            if (rxRes) {
+                double diameterX = rxRes.unwrap() * 2.0;
+                scaleX = static_cast<float>(diameterX * options.drawScale / 4.0 * 0.16);
+                if (ryRes) {
+                    double diameterY = ryRes.unwrap() * 2.0;
+                    scaleY = static_cast<float>(diameterY * options.drawScale / 4.0 * 0.16);
+                } else {
+                    scaleY = scaleX;
+                }
+            }
+
+            if (auto rotRes = obj["data"][4].asDouble()) {
+                rotation = static_cast<float>(-rotRes.unwrap());
+            }
         } else {
             if (auto posXResult = obj["data"][0].asDouble()) {
                 posX += static_cast<float>(posXResult.unwrap() * options.drawScale);
