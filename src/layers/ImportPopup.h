@@ -39,7 +39,7 @@ protected:
     void importJSON(cocos2d::CCObject*);
     void onFilePicked(geode::utils::file::PickResult result);
     void parseTextAnimationStep(CCNode* node);
-    static arc::Future<std::optional<core::json2gdo::ParseResult>> parseJSON(std::filesystem::path path, core::json2gdo::ParseOptions options);
+    static arc::Future<std::optional<core::json2gdo::ParseResult>> parseJSON(std::string pathStr, core::json2gdo::ParseOptions options);
     void onJSONParsed(std::optional<core::json2gdo::ParseResult> result);
     void onDrawScaleChanged(std::string const& str);
     void onZLayerChanged(std::string const& str);
