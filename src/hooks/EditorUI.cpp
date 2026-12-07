@@ -36,17 +36,18 @@ class $modify(MyEditorUI, EditorUI) {
 		}
 	}
 
-	void createMoveMenu() {
-		EditorUI::createMoveMenu();
-
-		if (!this) {
-			log::warn("[geometrize2gd] 'this' is null in createMoveMenu");
+	void addJsonButtonIfMissing() {
+		if (!this || !m_editButtonBar || !m_editButtonBar->m_buttonArray) {
 			return;
 		}
 
-		if (!m_editButtonBar || !m_editButtonBar->m_buttonArray) {
-			log::warn("[geometrize2gd] m_editButtonBar or m_buttonArray is null");
-			return;
+		CCObject* obj = nullptr;
+		CCARRAY_FOREACH(m_editButtonBar->m_buttonArray, obj) {
+			if (auto* node = typeinfo_cast<CCNode*>(obj)) {
+				if (node->getID() == "json-import-btn"_spr) {
+					return;
+				}
+			}
 		}
 
 		auto* btn = this->getSpriteButton(
@@ -60,6 +61,7 @@ class $modify(MyEditorUI, EditorUI) {
 			return;
 		}
 
+		btn->setID("json-import-btn"_spr);
 		m_editButtonBar->m_buttonArray->addObject(btn);
 
 		auto* gm = GameManager::sharedState();
@@ -69,5 +71,16 @@ class $modify(MyEditorUI, EditorUI) {
 		if (columns <= 0) columns = 6;
 
 		m_editButtonBar->reloadItems(rows, columns);
+	}
+
+	bool init(LevelEditorLayer* editorLayer) {
+		if (!EditorUI::init(editorLayer)) return false;
+		this->addJsonButtonIfMissing();
+		return true;
+	}
+
+	void createMoveMenu() {
+		EditorUI::createMoveMenu();
+		this->addJsonButtonIfMissing();
 	}
 };
