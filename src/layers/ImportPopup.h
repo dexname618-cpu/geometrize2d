@@ -1,3 +1,5 @@
+#pragma once
+
 #include "../core/jsonToGDO.h"
 
 #include <Geode/ui/TextInput.hpp>
@@ -5,7 +7,7 @@
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/file.hpp>
 
-class ImportPopup : public geode::Popup, TextInputDelegate {
+class ImportPopup : public geode::Popup {
     enum class State {
         SelectJson,
         ParsedJson
@@ -30,6 +32,7 @@ class ImportPopup : public geode::Popup, TextInputDelegate {
     static constexpr cocos2d::CCSize m_popupSize = cocos2d::CCSize(275.f, 245.f);
     geode::async::TaskHolder<geode::utils::file::PickResult> m_pickHolder;
     geode::async::TaskHolder<std::optional<core::json2gdo::ParseResult>> m_parseHolder;
+
 protected:
     bool init(cocos2d::CCPoint selectedObjectPos);
     void onHelp(cocos2d::CCObject*);
@@ -38,10 +41,12 @@ protected:
     void parseTextAnimationStep(CCNode* node);
     static arc::Future<std::optional<core::json2gdo::ParseResult>> parseJSON(std::filesystem::path path, core::json2gdo::ParseOptions options);
     void onJSONParsed(std::optional<core::json2gdo::ParseResult> result);
-    void textChanged(CCTextInputNode *p0) override;
+    void onDrawScaleChanged(std::string const& str);
+    void onZLayerChanged(std::string const& str);
     void checkAlert(cocos2d::CCObject*);
     void place();
     void keyBackClicked() override;
+
 public:
     static ImportPopup* create(cocos2d::CCPoint selectedObjectPos);
 };
