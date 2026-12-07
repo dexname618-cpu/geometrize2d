@@ -373,7 +373,6 @@ void ImportPopup::place() {
     activeEditorUI->onDeleteSelected(nullptr);
 
     auto objectsArray = activeEditorLayer->createObjectsFromString(this->m_objsString, true, true);
-    activeEditorUI->flipObjectsY(objectsArray);
 
     activeEditorLayer->m_undoObjects->addObject(UndoObject::createWithArray(objectsArray, UndoCommand::Paste));
     activeEditorUI->selectObjects(objectsArray, true);
