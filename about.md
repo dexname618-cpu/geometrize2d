@@ -8,4 +8,4 @@ This a mod that imports objects from [Geometrize Web Demo](https://www.samcodes.
 
 ## Credits
 - **sh1ne_dev** (Original Developer of the mod.)
-  **lawr0ne** (Ported to Geode v5.0.0 (GD 2.2081))
+- **lawr0ne** (Ported to Geode v5.0.0 (GD 2.2081))
