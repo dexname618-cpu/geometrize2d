@@ -1,26 +1,43 @@
-#include "./jsonToGDO.h"
+#include "./jsonToGD0.h"
 
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/StringBuffer.hpp>
+#include <algorithm>
 #include <cmath>
+
+namespace {
+
+bool isForbiddenType(int type) {
+    return type == 6 || type == 7 || type == 64 || type == 128;
+}
+
+const matjson::Value& extractShapesArray(const matjson::Value& json) {
+    if (json.isObject() && json.contains("shapes") && json["shapes"].isArray()) {
+        return json["shapes"];
+    }
+    return json;
+}
+
+}
 
 core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, ParseOptions options) {
     geode::utils::StringBuffer<> objsBuf;
     int objsCount = 0;
 
-    for (auto obj : json) {
+    const matjson::Value& shapesList = extractShapesArray(json);
+
+    for (auto obj : shapesList) {
         auto objScore = obj["score"].asDouble();
-        if (!objScore || objScore.unwrap() <= 0) {
+        if (!objScore || objScore.unwrap() <= 0.0) {
             continue;
         }
 
         int type = 0;
         if (auto objType = obj["type"].asInt()) {
             type = objType.unwrap();
-            if (!m_validObjTypes.contains(type)) {
+            if (isForbiddenType(type) || !m_validObjTypes.contains(type)) {
                 continue;
             }
-            objsCount++;
         } else {
             continue;
         }
@@ -40,15 +57,16 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             auto y2Res = obj["data"][3].asDouble();
 
             if (x1Res && y1Res && x2Res && y2Res) {
-                double x1 = x1Res.unwrap();
-                double y1 = y1Res.unwrap();
-                double x2 = x2Res.unwrap();
-                double y2 = y2Res.unwrap();
+                double minX = std::min(x1Res.unwrap(), x2Res.unwrap());
+                double minY = std::min(y1Res.unwrap(), y2Res.unwrap());
+                double maxX = std::max(x1Res.unwrap(), x2Res.unwrap());
+                double maxY = std::max(y1Res.unwrap(), y2Res.unwrap());
 
-                double cx = (x1 + x2) * 0.5;
-                double cy = -((y1 + y2) * 0.5);
-                double w = std::abs(x2 - x1);
-                double h = std::abs(y2 - y1);
+                double w = (maxX - minX) + 1.0;
+                double h = (maxY - minY) + 1.0;
+
+                double cx = minX + w * 0.5;
+                double cy = -(minY + h * 0.5);
 
                 posX += static_cast<float>(cx * options.drawScale);
                 posY += static_cast<float>(cy * options.drawScale);
@@ -58,7 +76,7 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
 
                 if (type == 1) {
                     if (auto rotRes = obj["data"][4].asDouble()) {
-                        rotation = static_cast<float>(rotRes.unwrap());
+                        rotation = static_cast<float>(-rotRes.unwrap());
                     }
                 }
             }
@@ -100,6 +118,7 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             h, s, v, h, s, v, options.zOrderOffset
         );
         options.zOrderOffset++;
+        objsCount++;
     }
 
     return ParseResult {.objects = objsBuf.str(), .objectsCount = objsCount};
