@@ -225,9 +225,11 @@ void ImportPopup::onFilePicked(file::PickResult result) {
         return;
     }
 
-    this->m_filename = path->filename().string();
+    auto fullPath = std::string(path->sv());
+    std::filesystem::path fsPath(fullPath);
+    this->m_filename = fsPath.filename().string();
 
-    if (!path->string().ends_with(".json")) {
+    if (!fullPath.ends_with(".json")) {
         return Notification::create(
             "Wrong file format. It must be a .json file!",
             NotificationIcon::Error
@@ -256,15 +258,14 @@ void ImportPopup::onFilePicked(file::PickResult result) {
     };
 
     this->m_parseHolder.spawn(
-        ImportPopup::parseJSON(*path, parse_options),
+        ImportPopup::parseJSON(fullPath, parse_options),
         [this](std::optional<core::json2gdo::ParseResult> result) {
             this->onJSONParsed(result);
         }
     );
 }
 
-arc::Future<std::optional<core::json2gdo::ParseResult>> ImportPopup::parseJSON(std::filesystem::path path, core::json2gdo::ParseOptions options) {
-    auto pathStr = path.string();
+arc::Future<std::optional<core::json2gdo::ParseResult>> ImportPopup::parseJSON(std::string pathStr, core::json2gdo::ParseOptions options) {
     auto handle = async::runtime().spawnBlocking<Result<matjson::Value>>([pathStr = std::move(pathStr)]() {
         return geode::utils::file::readJson(pathStr);
     });
@@ -389,31 +390,20 @@ void ImportPopup::place() {
 
 void ImportPopup::onDrawScaleChanged(std::string const& str) {
     auto num = utils::numFromString<float>(str);
-    if (num.isErr()) {
-        this->m_drawScaleInput->getInputNode()->setLabelNormalColor(ccc3(255, 0, 0));
+    if (num.isErr() || num.unwrap() <= 0) {
         return;
     }
 
-    auto numUn = num.unwrap();
-    if (numUn <= 0) {
-        this->m_drawScaleInput->getInputNode()->setLabelNormalColor(ccc3(255, 0, 0));
-        return;
-    }
-
-    this->m_drawScaleInput->getInputNode()->setLabelNormalColor(ccc3(255, 255, 255));
-    this->m_drawScale = numUn;
+    this->m_drawScale = num.unwrap();
 }
 
 void ImportPopup::onZLayerChanged(std::string const& str) {
     auto num = utils::numFromString<int>(str);
     if (num.isErr()) {
-        this->m_zLayerInput->getInputNode()->setLabelNormalColor(ccc3(255, 0, 0));
         return;
     }
 
-    auto numUn = num.unwrap();
-    this->m_zLayerInput->getInputNode()->setLabelNormalColor(ccc3(255, 255, 255));
-    this->m_zOrderOffset = numUn;
+    this->m_zOrderOffset = num.unwrap();
 }
 
 void ImportPopup::keyBackClicked() {
