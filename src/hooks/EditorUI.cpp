@@ -93,8 +93,8 @@ class $modify(MyEditorUI, EditorUI) {
 		this->addJsonButtonToAllBars();
 	}
 
-	void toggleEditMode(CCObject* sender) {
-		EditorUI::toggleEditMode(sender);
+	void onToggleEditMode(CCObject* sender) {
+		EditorUI::onToggleEditMode(sender);
 		this->addJsonButtonToAllBars();
 	}
 };
