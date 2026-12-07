@@ -36,12 +36,12 @@ class $modify(MyEditorUI, EditorUI) {
 		}
 	}
 
-	void addJsonButtonIfMissing() {
-		if (!m_editButtonBar || !m_editButtonBar->m_buttonArray) {
+	void addButtonToBar(EditButtonBar* bar) {
+		if (!bar || !bar->m_buttonArray) {
 			return;
 		}
 
-		for (auto* node : CCArrayExt<CCNode*>(m_editButtonBar->m_buttonArray)) {
+		for (auto* node : CCArrayExt<CCNode*>(bar->m_buttonArray)) {
 			if (node && node->getID() == "json-import-btn"_spr) {
 				return;
 			}
@@ -59,7 +59,7 @@ class $modify(MyEditorUI, EditorUI) {
 		}
 
 		btn->setID("json-import-btn"_spr);
-		m_editButtonBar->m_buttonArray->addObject(btn);
+		bar->m_buttonArray->addObject(btn);
 
 		auto* gm = GameManager::sharedState();
 		int rows = gm ? gm->getIntGameVariable("0049") : 2;
@@ -67,17 +67,34 @@ class $modify(MyEditorUI, EditorUI) {
 		if (rows <= 0) rows = 2;
 		if (columns <= 0) columns = 6;
 
-		m_editButtonBar->reloadItems(rows, columns);
+		bar->reloadItems(rows, columns);
+	}
+
+	void addJsonButtonToAllBars() {
+		if (m_editButtonBar) {
+			this->addButtonToBar(m_editButtonBar);
+		}
+
+		for (auto* child : CCArrayExt<CCNode*>(this->getChildren())) {
+			if (auto* bar = typeinfo_cast<EditButtonBar*>(child)) {
+				this->addButtonToBar(bar);
+			}
+		}
 	}
 
 	bool init(LevelEditorLayer* editorLayer) {
 		if (!EditorUI::init(editorLayer)) return false;
-		this->addJsonButtonIfMissing();
+		this->addJsonButtonToAllBars();
 		return true;
 	}
 
 	void createMoveMenu() {
 		EditorUI::createMoveMenu();
-		this->addJsonButtonIfMissing();
+		this->addJsonButtonToAllBars();
+	}
+
+	void toggleEditMode(CCObject* sender) {
+		EditorUI::toggleEditMode(sender);
+		this->addJsonButtonToAllBars();
 	}
 };
