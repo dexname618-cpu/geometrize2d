@@ -36,17 +36,19 @@ class $modify(MyEditorUI, EditorUI) {
 		}
 	}
 
-	void addButtonToBar(EditButtonBar* bar) {
-		if (!bar || !bar->m_buttonArray) {
-			return;
-		}
-
-		for (auto* node : CCArrayExt<CCNode*>(bar->m_buttonArray)) {
-			if (node && node->getID() == "json-import-btn"_spr) {
-				return;
+	CCMenu* findEditButtonsMenu() {
+		if (auto* scrollLayer = this->getChildByIDRecursive("alphalaneous.editortab_api/edit-button-scroll-layer")) {
+			if (auto* editButtons = typeinfo_cast<CCMenu*>(scrollLayer->getChildByIDRecursive("edit-buttons"))) {
+				return editButtons;
 			}
 		}
+		if (auto* editButtons = typeinfo_cast<CCMenu*>(this->getChildByIDRecursive("edit-buttons"))) {
+			return editButtons;
+		}
+		return nullptr;
+	}
 
+	void addJsonButton() {
 		auto* btn = this->getSpriteButton(
 			"geometrize2gd.png"_spr,
 			menu_selector(MyEditorUI::onImgToGD),
@@ -59,42 +61,42 @@ class $modify(MyEditorUI, EditorUI) {
 		}
 
 		btn->setID("json-import-btn"_spr);
-		bar->m_buttonArray->addObject(btn);
 
-		auto* gm = GameManager::sharedState();
-		int rows = gm ? gm->getIntGameVariable("0049") : 2;
-		int columns = gm ? gm->getIntGameVariable("0050") : 6;
-		if (rows <= 0) rows = 2;
-		if (columns <= 0) columns = 6;
-
-		bar->reloadItems(rows, columns);
-	}
-
-	void addJsonButtonToAllBars() {
-		if (m_editButtonBar) {
-			this->addButtonToBar(m_editButtonBar);
+		if (auto* editButtons = this->findEditButtonsMenu()) {
+			if (!editButtons->getChildByID("json-import-btn"_spr)) {
+				editButtons->addChild(btn);
+				editButtons->updateLayout();
+			}
+			return;
 		}
 
-		for (auto* child : CCArrayExt<CCNode*>(this->getChildren())) {
-			if (auto* bar = typeinfo_cast<EditButtonBar*>(child)) {
-				this->addButtonToBar(bar);
+		if (m_editButtonBar && m_editButtonBar->m_buttonArray) {
+			for (auto* node : CCArrayExt<CCNode*>(m_editButtonBar->m_buttonArray)) {
+				if (node && node->getID() == "json-import-btn"_spr) {
+					return;
+				}
 			}
+
+			m_editButtonBar->m_buttonArray->addObject(btn);
+
+			auto* gm = GameManager::sharedState();
+			int rows = gm ? gm->getIntGameVariable("0049") : 2;
+			int columns = gm ? gm->getIntGameVariable("0050") : 6;
+			if (rows <= 0) rows = 2;
+			if (columns <= 0) columns = 6;
+
+			m_editButtonBar->reloadItems(rows, columns);
 		}
 	}
 
 	bool init(LevelEditorLayer* editorLayer) {
 		if (!EditorUI::init(editorLayer)) return false;
-		this->addJsonButtonToAllBars();
+		this->addJsonButton();
 		return true;
 	}
 
 	void createMoveMenu() {
 		EditorUI::createMoveMenu();
-		this->addJsonButtonToAllBars();
-	}
-
-	void onToggleEditMode(CCObject* sender) {
-		EditorUI::onToggleEditMode(sender);
-		this->addJsonButtonToAllBars();
+		this->addJsonButton();
 	}
 };
