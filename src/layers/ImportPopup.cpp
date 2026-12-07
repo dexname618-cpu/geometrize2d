@@ -113,9 +113,9 @@ bool ImportPopup::init(CCPoint selectedObjectPos) {
     this->m_drawScaleInput->setString("1");
     this->m_drawScaleInput->setID("draw-input");
     this->m_drawScaleInput->setPosition({this->m_popupSize.width / 2 + 65.f, this->m_popupSize.height / 2 - 15.f});
-    this->m_drawScaleInput->getInputNode()->setLabelPlaceholderScale(0.5f);
-    this->m_drawScaleInput->getInputNode()->setMaxLabelScale(0.6f);
-    this->m_drawScaleInput->setDelegate(static_cast<TextInputDelegate*>(this));
+    this->m_drawScaleInput->setCallback([this](std::string const& str) {
+        this->onDrawScaleChanged(str);
+    });
 
     this->m_zLayerInput = TextInput::create(50.f, "Int", "bigFont.fnt");
     this->m_zLayerInput->setCommonFilter(CommonFilter::Int);
@@ -123,9 +123,9 @@ bool ImportPopup::init(CCPoint selectedObjectPos) {
     this->m_zLayerInput->setString("0");
     this->m_zLayerInput->setID("zlayer-input");
     this->m_zLayerInput->setPosition({this->m_popupSize.width / 2 - 65.f, this->m_popupSize.height / 2 - 15.f});
-    this->m_zLayerInput->getInputNode()->setLabelPlaceholderScale(0.6f);
-    this->m_zLayerInput->getInputNode()->setMaxLabelScale(0.6f);
-    this->m_zLayerInput->setDelegate(static_cast<TextInputDelegate*>(this));
+    this->m_zLayerInput->setCallback([this](std::string const& str) {
+        this->onZLayerChanged(str);
+    });
 
     this->m_parsedView->addChild(this->m_fileLabel);
     this->m_parsedView->addChild(this->m_countLabel);
@@ -264,8 +264,9 @@ void ImportPopup::onFilePicked(file::PickResult result) {
 }
 
 arc::Future<std::optional<core::json2gdo::ParseResult>> ImportPopup::parseJSON(std::filesystem::path path, core::json2gdo::ParseOptions options) {
-    auto handle = async::runtime().spawnBlocking<Result<matjson::Value>>([path]() {
-        return geode::utils::file::readJson(path);
+    auto pathStr = path.string();
+    auto handle = async::runtime().spawnBlocking<Result<matjson::Value>>([pathStr = std::move(pathStr)]() {
+        return geode::utils::file::readJson(pathStr);
     });
     auto jsonResult = co_await handle;
 
@@ -322,7 +323,7 @@ void ImportPopup::onJSONParsed(std::optional<core::json2gdo::ParseResult> result
     }
 
     auto fileText = fmt::format("File: {}", this->m_filename);
-    this->m_fileLabel->setString(fileText);
+    this->m_fileLabel->setString(fileText.c_str());
     this->m_fileLabel->limitLabelWidth(this->m_popupSize.width - 10.f, 0.45f, 0.2f);
 
     this->m_objsString = result->objects;
@@ -386,31 +387,33 @@ void ImportPopup::place() {
     this->keyBackClicked();
 }
 
-void ImportPopup::textChanged(CCTextInputNode *p0) {
-    if (p0 == this->m_drawScaleInput->getInputNode()) {
-        auto num = utils::numFromString<float>(p0->getString());
-        if (num.isErr()) {
-            return p0->setLabelNormalColor(ccc3(255, 0, 0));
-        }
-
-        auto numUn = num.unwrap();
-        if (numUn <= 0) {
-            return p0->setLabelNormalColor(ccc3(255, 0, 0));
-        }
-
-        p0->setLabelNormalColor(ccc3(255, 255, 255));
-        this->m_drawScale = numUn;
-    } else if (p0 == this->m_zLayerInput->getInputNode()) {
-        auto num = utils::numFromString<int>(p0->getString());
-
-        if (num.isErr()) {
-            return p0->setLabelNormalColor(ccc3(255, 0, 0));
-        }
-
-        auto numUn = num.unwrap();
-        p0->setLabelNormalColor(ccc3(255, 255, 255));
-        this->m_zOrderOffset = numUn;
+void ImportPopup::onDrawScaleChanged(std::string const& str) {
+    auto num = utils::numFromString<float>(str);
+    if (num.isErr()) {
+        this->m_drawScaleInput->getInputNode()->setLabelNormalColor(ccc3(255, 0, 0));
+        return;
     }
+
+    auto numUn = num.unwrap();
+    if (numUn <= 0) {
+        this->m_drawScaleInput->getInputNode()->setLabelNormalColor(ccc3(255, 0, 0));
+        return;
+    }
+
+    this->m_drawScaleInput->getInputNode()->setLabelNormalColor(ccc3(255, 255, 255));
+    this->m_drawScale = numUn;
+}
+
+void ImportPopup::onZLayerChanged(std::string const& str) {
+    auto num = utils::numFromString<int>(str);
+    if (num.isErr()) {
+        this->m_zLayerInput->getInputNode()->setLabelNormalColor(ccc3(255, 0, 0));
+        return;
+    }
+
+    auto numUn = num.unwrap();
+    this->m_zLayerInput->getInputNode()->setLabelNormalColor(ccc3(255, 255, 255));
+    this->m_zOrderOffset = numUn;
 }
 
 void ImportPopup::keyBackClicked() {
