@@ -37,16 +37,13 @@ class $modify(MyEditorUI, EditorUI) {
 	}
 
 	void addJsonButtonIfMissing() {
-		if (!this || !m_editButtonBar || !m_editButtonBar->m_buttonArray) {
+		if (!m_editButtonBar || !m_editButtonBar->m_buttonArray) {
 			return;
 		}
 
-		CCObject* obj = nullptr;
-		CCARRAY_FOREACH(m_editButtonBar->m_buttonArray, obj) {
-			if (auto* node = typeinfo_cast<CCNode*>(obj)) {
-				if (node->getID() == "json-import-btn"_spr) {
-					return;
-				}
+		for (auto* node : CCArrayExt<CCNode*>(m_editButtonBar->m_buttonArray)) {
+			if (node && node->getID() == "json-import-btn"_spr) {
+				return;
 			}
 		}
 
