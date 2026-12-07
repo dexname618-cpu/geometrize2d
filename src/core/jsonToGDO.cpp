@@ -92,9 +92,11 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             );
         }
 
+        int objID = (type == 0 || type == 1) ? m_rectID : m_circleID;
+
         objsBuf.append(
             "1,{},2,{},3,{},128,{},129,{},6,{},41,1,42,1,21,1010,22,1010,43,{}a{}a{}a1a1,44,{}a{}a{}a1a1,25,{},372,1;",
-            m_circleID, posX, posY, scaleX, scaleY, rotation,
+            objID, posX, posY, scaleX, scaleY, rotation,
             h, s, v, h, s, v, options.zOrderOffset
         );
         options.zOrderOffset++;
