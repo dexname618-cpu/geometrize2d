@@ -92,14 +92,11 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             }
 
             if (rxRes) {
-                double diameterX = rxRes.unwrap() * 2.0;
-                scaleX = static_cast<float>(diameterX * options.drawScale / 4.0 * 0.16);
-                if (ryRes) {
-                    double diameterY = ryRes.unwrap() * 2.0;
-                    scaleY = static_cast<float>(diameterY * options.drawScale / 4.0 * 0.16);
-                } else {
-                    scaleY = scaleX;
-                }
+                double rx = std::clamp(rxRes.unwrap(), 0.5, 400.0);
+                double ry = ryRes ? std::clamp(ryRes.unwrap(), 0.5, 266.0) : rx;
+
+                scaleX = static_cast<float>(rx * options.drawScale / 4.0 * 0.16);
+                scaleY = static_cast<float>(ry * options.drawScale / 4.0 * 0.16);
             }
 
             if (auto rotRes = obj["data"][4].asDouble()) {
