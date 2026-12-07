@@ -1,4 +1,4 @@
-#include "./jsonToGD0.h"
+#include "./jsonToGDO.h"
 
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/StringBuffer.hpp>
