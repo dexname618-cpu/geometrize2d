@@ -2,6 +2,7 @@
 
 #include <Geode/utils/async.hpp>
 #include <Geode/utils/StringBuffer.hpp>
+#include <cmath>
 
 core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, ParseOptions options) {
     geode::utils::StringBuffer<> objsBuf;
@@ -13,52 +14,88 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             continue;
         }
 
+        int type = 0;
+        if (auto objType = obj["type"].asInt()) {
+            type = objType.unwrap();
+            if (!m_validObjTypes.contains(type)) {
+                continue;
+            }
+            objsCount++;
+        } else {
+            continue;
+        }
+
         float posX = options.positionOffset.x;
         float posY = options.positionOffset.y;
         float scaleX = 1.f, scaleY = 1.f, rotation = 0.f;
+
         auto redResult = obj["color"][0].asDouble();
-        auto blueResult = obj["color"][1].asDouble();
-        auto greenResult = obj["color"][2].asDouble();
+        auto greenResult = obj["color"][1].asDouble();
+        auto blueResult = obj["color"][2].asDouble();
 
-        if (auto objType = obj["type"].asInt()) {
-            if (!m_validObjTypes.contains(objType.unwrap()))
-                continue;
-            else
-                objsCount++;
-        }
+        if (type == 0 || type == 1) {
+            auto x1Res = obj["data"][0].asDouble();
+            auto y1Res = obj["data"][1].asDouble();
+            auto x2Res = obj["data"][2].asDouble();
+            auto y2Res = obj["data"][3].asDouble();
 
-        if (auto posXResult = obj["data"][0].asDouble()) {
-            posX += posXResult.unwrap() * options.drawScale;
-        }
-        if (auto posYResult = obj["data"][1].asDouble()) {
-            posY += posYResult.unwrap() * options.drawScale;
-        }
-        if (auto scaleXResult = obj["data"][2].asDouble()) {
-            scaleX = scaleXResult.unwrap() * options.drawScale / 4 * 0.16;
-        }
-        if (auto scaleYResult = obj["data"][3].asDouble()) {
-            scaleY = scaleYResult.unwrap() * options.drawScale / 4 * 0.16;
+            if (x1Res && y1Res && x2Res && y2Res) {
+                double x1 = x1Res.unwrap();
+                double y1 = y1Res.unwrap();
+                double x2 = x2Res.unwrap();
+                double y2 = y2Res.unwrap();
+
+                double cx = (x1 + x2) * 0.5;
+                double cy = -((y1 + y2) * 0.5);
+                double w = std::abs(x2 - x1);
+                double h = std::abs(y2 - y1);
+
+                posX += static_cast<float>(cx * options.drawScale);
+                posY += static_cast<float>(cy * options.drawScale);
+
+                scaleX = static_cast<float>(w * options.drawScale / 4.0 * 0.16);
+                scaleY = static_cast<float>(h * options.drawScale / 4.0 * 0.16);
+
+                if (type == 1) {
+                    if (auto rotRes = obj["data"][4].asDouble()) {
+                        rotation = static_cast<float>(rotRes.unwrap());
+                    }
+                }
+            }
         } else {
-            scaleY = scaleX;
-        }
-        if (auto rotationResult = obj["data"][4].asDouble()) {
-            rotation = -rotationResult.unwrap();
+            if (auto posXResult = obj["data"][0].asDouble()) {
+                posX += static_cast<float>(posXResult.unwrap() * options.drawScale);
+            }
+            if (auto posYResult = obj["data"][1].asDouble()) {
+                posY -= static_cast<float>(posYResult.unwrap() * options.drawScale);
+            }
+            if (auto scaleXResult = obj["data"][2].asDouble()) {
+                scaleX = static_cast<float>(scaleXResult.unwrap() * options.drawScale / 4.0 * 0.16);
+            }
+            if (auto scaleYResult = obj["data"][3].asDouble()) {
+                scaleY = static_cast<float>(scaleYResult.unwrap() * options.drawScale / 4.0 * 0.16);
+            } else {
+                scaleY = scaleX;
+            }
+            if (auto rotationResult = obj["data"][4].asDouble()) {
+                rotation = static_cast<float>(-rotationResult.unwrap());
+            }
         }
 
         float h = 0.f, s = 0.f, v = 0.f;
-        if (redResult && blueResult && greenResult) {
+        if (redResult && greenResult && blueResult) {
             rgbToHsv(
-                redResult.unwrap() / 255.f,
-                blueResult.unwrap() / 255.f,
-                greenResult.unwrap() / 255.f,
-                h,s,v
+                static_cast<float>(redResult.unwrap() / 255.0),
+                static_cast<float>(greenResult.unwrap() / 255.0),
+                static_cast<float>(blueResult.unwrap() / 255.0),
+                h, s, v
             );
         }
 
         objsBuf.append(
             "1,{},2,{},3,{},128,{},129,{},6,{},41,1,42,1,21,1010,22,1010,43,{}a{}a{}a1a1,44,{}a{}a{}a1a1,25,{},372,1;",
             m_circleID, posX, posY, scaleX, scaleY, rotation,
-            h,s,v, h,s,v, options.zOrderOffset
+            h, s, v, h, s, v, options.zOrderOffset
         );
         options.zOrderOffset++;
     }
@@ -82,12 +119,12 @@ void core::json2gdo::rgbToHsv(float fR, float fG, float fB, float &fH, float &fS
     float fCMin = std::min(std::min(fR, fG), fB);
     float fDelta = fCMax - fCMin;
 
-    if(fDelta > 0) {
-        if(fCMax == fR) {
+    if (fDelta > 0) {
+        if (fCMax == fR) {
             fH = 60 * (fmod(((fG - fB) / fDelta), 6));
-        } else if(fCMax == fG) {
+        } else if (fCMax == fG) {
             fH = 60 * (((fB - fR) / fDelta) + 2);
-        } else if(fCMax == fB) {
+        } else if (fCMax == fB) {
             fH = 60 * (((fR - fG) / fDelta) + 4);
         }
 
@@ -104,7 +141,7 @@ void core::json2gdo::rgbToHsv(float fR, float fG, float fB, float &fH, float &fS
         fV = fCMax;
     }
 
-    if(fH < 0) {
+    if (fH < 0) {
         fH = 360 + fH;
     }
 }
