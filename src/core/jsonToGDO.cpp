@@ -38,6 +38,7 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             if (isForbiddenType(type) || !m_validObjTypes.contains(type)) {
                 continue;
             }
+            objsCount++;
         } else {
             continue;
         }
@@ -47,10 +48,10 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
         float scaleX = 1.f, scaleY = 1.f, rotation = 0.f;
 
         auto redResult = obj["color"][0].asDouble();
-        auto greenResult = obj["color"][1].asDouble();
-        auto blueResult = obj["color"][2].asDouble();
+        auto blueResult = obj["color"][1].asDouble();
+        auto greenResult = obj["color"][2].asDouble();
 
-        if (type == 0 || type == 1) {
+        if (type == 0) {
             auto x1Res = obj["data"][0].asDouble();
             auto y1Res = obj["data"][1].asDouble();
             auto x2Res = obj["data"][2].asDouble();
@@ -73,34 +74,6 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
 
                 scaleX = static_cast<float>(w * options.drawScale / 4.0 * 0.16);
                 scaleY = static_cast<float>(h * options.drawScale / 4.0 * 0.16);
-
-                if (type == 1) {
-                    if (auto rotRes = obj["data"][4].asDouble()) {
-                        rotation = static_cast<float>(-rotRes.unwrap());
-                    }
-                }
-            }
-        } else if (type == 4 || type == 16) {
-            auto cxRes = obj["data"][0].asDouble();
-            auto cyRes = obj["data"][1].asDouble();
-            auto rxRes = obj["data"][2].asDouble();
-            auto ryRes = obj["data"][3].asDouble();
-
-            if (cxRes && cyRes) {
-                posX += static_cast<float>(cxRes.unwrap() * options.drawScale);
-                posY -= static_cast<float>(cyRes.unwrap() * options.drawScale);
-            }
-
-            if (rxRes) {
-                double rx = std::clamp(rxRes.unwrap(), 0.5, 400.0);
-                double ry = ryRes ? std::clamp(ryRes.unwrap(), 0.5, 266.0) : rx;
-
-                scaleX = static_cast<float>(rx * options.drawScale / 4.0 * 0.16);
-                scaleY = static_cast<float>(ry * options.drawScale / 4.0 * 0.16);
-            }
-
-            if (auto rotRes = obj["data"][4].asDouble()) {
-                rotation = static_cast<float>(-rotRes.unwrap());
             }
         } else {
             if (auto posXResult = obj["data"][0].asDouble()) {
@@ -123,16 +96,16 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
         }
 
         float h = 0.f, s = 0.f, v = 0.f;
-        if (redResult && greenResult && blueResult) {
+        if (redResult && blueResult && greenResult) {
             rgbToHsv(
                 static_cast<float>(redResult.unwrap() / 255.0),
-                static_cast<float>(greenResult.unwrap() / 255.0),
                 static_cast<float>(blueResult.unwrap() / 255.0),
+                static_cast<float>(greenResult.unwrap() / 255.0),
                 h, s, v
             );
         }
 
-        int objID = (type == 0 || type == 1) ? m_rectID : m_circleID;
+        int objID = (type == 0) ? m_rectID : m_circleID;
 
         objsBuf.append(
             "1,{},2,{},3,{},128,{},129,{},6,{},41,1,42,1,21,1010,22,1010,43,{}a{}a{}a1a1,44,{}a{}a{}a1a1,25,{},372,1;",
@@ -140,7 +113,6 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             h, s, v, h, s, v, options.zOrderOffset
         );
         options.zOrderOffset++;
-        objsCount++;
     }
 
     return ParseResult {.objects = objsBuf.str(), .objectsCount = objsCount};
@@ -164,7 +136,7 @@ void core::json2gdo::rgbToHsv(float fR, float fG, float fB, float &fH, float &fS
 
     if (fDelta > 0) {
         if (fCMax == fR) {
-            fH = 60 * (fmod(((fG - fB) / fDelta), 6));
+            fH = 60 * (std::fmod(((fG - fB) / fDelta), 6));
         } else if (fCMax == fG) {
             fH = 60 * (((fB - fR) / fDelta) + 2);
         } else if (fCMax == fB) {
