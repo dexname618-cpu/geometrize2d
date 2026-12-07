@@ -225,9 +225,8 @@ void ImportPopup::onFilePicked(file::PickResult result) {
         return;
     }
 
-    auto fullPath = std::string(path->sv());
-    std::filesystem::path fsPath(fullPath);
-    this->m_filename = fsPath.filename().string();
+    auto fullPath = std::string(path->view());
+    this->m_filename = std::string(path->filename().view());
 
     if (!fullPath.ends_with(".json")) {
         return Notification::create(
