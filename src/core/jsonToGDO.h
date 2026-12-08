@@ -10,9 +10,8 @@
 namespace core::json2gdo {
     namespace {
         constexpr int m_circleID = 497;
-        constexpr int m_rectID = 211;
     }
-    inline const std::set<int> m_validObjTypes = {0, 1, 5, 3, 4, 32, 8, 16};
+    inline const std::set<int> m_validObjTypes = {5, 3, 4, 32, 8, 16};
 
     struct ParseOptions {
         cocos2d::CCPoint positionOffset;
