@@ -22,11 +22,15 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
         auto blueResult = obj["color"][1].asDouble();
         auto greenResult = obj["color"][2].asDouble();
 
+        int type = 0;
         if (auto objType = obj["type"].asInt()) {
-            if (!m_validObjTypes.contains(objType.unwrap()))
+            type = objType.unwrap();
+            if (!m_validObjTypes.contains(type))
                 continue;
             else
                 objsCount++;
+        } else {
+            continue;
         }
 
         if (auto posXResult = obj["data"][0].asDouble()) {
@@ -44,7 +48,7 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             scaleY = scaleX;
         }
         if (auto rotationResult = obj["data"][4].asDouble()) {
-            rotation = -rotationResult.unwrap();
+            rotation = (type == 4) ? rotationResult.unwrap() : -rotationResult.unwrap();
         }
 
         float h = 0.f, s = 0.f, v = 0.f;
