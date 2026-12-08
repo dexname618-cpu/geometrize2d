@@ -33,7 +33,7 @@ core::json2gdo::ParseResult core::json2gdo::parse(const matjson::Value &json, Pa
             posX += posXResult.unwrap() * options.drawScale;
         }
         if (auto posYResult = obj["data"][1].asDouble()) {
-            posY += posYResult.unwrap() * options.drawScale;
+            posY -= posYResult.unwrap() * options.drawScale;
         }
         if (auto scaleXResult = obj["data"][2].asDouble()) {
             scaleX = scaleXResult.unwrap() * options.drawScale / 4 * 0.16;
