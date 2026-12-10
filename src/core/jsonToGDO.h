@@ -1,7 +1,6 @@
 #ifndef COREPARSE_H
 #define COREPARSE_H
 
-#include <Geode/binding/GameObject.hpp>
 #include <arc/future/Future.hpp>
 #include <matjson.hpp>
 #include <set>
@@ -11,7 +10,7 @@ namespace core::json2gdo {
     namespace {
         constexpr int m_circleID = 497;
     }
-    inline const std::set<int> m_validObjTypes = {5, 3, 4, 32, 8, 16};
+    const std::set<int> m_validObjTypes = {5, 3, 4, 32, 8, 16};
 
     struct ParseOptions {
         cocos2d::CCPoint positionOffset;
